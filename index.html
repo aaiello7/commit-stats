@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commit Stats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool with a race-day pulse: quick, confident, a little cheeky
+   IDEA the "save activity" screen of a running app, where a workout becomes a shareable sticker
+   PICTURE the live 9:16 story with the transparent overlay on top, plus five template thumbnails
+   COLOUR white or deep charcoal ground, ink, one hot orange; the overlay accent is the viewer's pick
+   TYPE Barlow Condensed for numbers (race-bib lettering) + Barlow for text
+   LAYOUT laptop: controls left, sticky phone preview right; phone: title, preview, templates, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#f2f1ee);--mute:light-dark(#5f5d58,#a8a59e);--panel:light-dark(#f4f3f0,#1c1c1c);--line:light-dark(#dedcd6,#2e2e2e);--acc:#ff5a1f;--acc-ink:light-dark(#c63d0a,#ff7a45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.app{max-width:1180px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 120px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "prev" "ctrl"}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"head prev" "ctrl prev";column-gap:48px;align-items:start}.prevcol{position:sticky;top:20px}}
+header{grid-area:head}
+h1{font:800 clamp(40px,6vw,56px)/1 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0 0 8px;display:flex;align-items:center;gap:12px}
+h1 svg{width:.9em;height:.9em;flex:none}
+header p{margin:0;color:var(--mute);max-width:52ch}
+.prevcol{grid-area:prev;display:grid;gap:14px;justify-items:center}
+.phone{position:relative;width:min(280px,66vw);aspect-ratio:9/16;border-radius:26px;overflow:hidden;background:#1d2430;box-shadow:0 0 0 1px var(--line)}
+@media(min-width:900px){.phone{width:340px}}
+.phone .bg{position:absolute;inset:0;background:radial-gradient(60% 40% at 25% 70%,#2b4dff66,transparent 70%),radial-gradient(50% 35% at 80% 30%,#ff8a3d40,transparent 70%),linear-gradient(170deg,#3a3f4a 0%,#1f2633 45%,#0f1218 100%)}
+.phone.grid .bg{background:repeating-conic-gradient(#c9c9c9 0 25%,#f1f1f1 0 50%) 0 0/24px 24px}
+.phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.phone canvas{position:absolute;inset:0;width:100%;height:100%}
+.tpls{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%;padding:2px 2px 6px}
+.tpl{flex:none;scroll-snap-align:start;border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:5px 4px 3px;min-width:62px;cursor:pointer;color:var(--ink);font:600 13px Barlow,sans-serif;display:grid;gap:4px;justify-items:center}
+.tpl canvas{width:48px;height:85px;border-radius:8px;background:#232a36}
+.tpl[aria-pressed=true]{border-color:var(--acc)}
+.tpl:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dlrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ctrl{grid-area:ctrl;display:grid;gap:22px}
+section{background:var(--panel);border-radius:20px;padding:20px clamp(16px,2.4vw,24px)}
+h2{font:700 22px/1.2 Barlow,sans-serif;margin:0 0 4px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>.grow{flex:1 1 240px}
+label.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+input[type=text],input[type=url],input[type=date],input[type=password],textarea,select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px;width:100%}
+textarea{min-height:120px;font:13px/1.4 ui-monospace,Menlo,monospace}
+button{font:700 16px Barlow,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{background:none;border-color:transparent;color:var(--acc-ink);padding:0 6px}
+button:disabled{opacity:.5;cursor:default}
+.status{min-height:22px;margin:12px 0 0;font-size:14px;color:var(--mute)}
+.status.err{color:var(--acc-ink);font-weight:600}
+details summary{cursor:pointer;color:var(--acc-ink);font-weight:600;font-size:14px;margin-top:10px}
+code{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:block;font-size:12.5px;overflow-wrap:anywhere;margin:8px 0}
+.stats{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.st{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 10px;min-height:56px;cursor:pointer;text-align:left;font-weight:500;width:100%}
+.st[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.st svg{width:22px;height:22px;flex:none;color:var(--acc-ink)}
+.st .lab{flex:1;font-size:15px;line-height:1.2}
+.st .lab small{display:block;color:var(--mute);font-size:13px}
+.st .val{font:700 20px "Barlow Condensed",sans-serif;white-space:nowrap}
+.st .n{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 13px Barlow;border:1.5px solid var(--line);color:var(--mute)}
+.st[aria-pressed=true] .n{background:var(--acc);border-color:var(--acc);color:#fff}
+.st input{width:72px;min-height:36px;padding:4px 8px;font:700 18px "Barlow Condensed",sans-serif;text-align:right}
+h3{font:600 14px Barlow,sans-serif;color:var(--mute);margin:18px 0 8px}
+.icons{display:flex;gap:6px;flex-wrap:wrap}
+.icons button{width:44px;padding:0;display:grid;place-items:center}
+.icons button[aria-pressed=true]{border-color:var(--acc);color:var(--acc-ink)}
+.icons svg{width:22px;height:22px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true]{border-color:var(--acc);color:var(--acc-ink)}
+.sw{width:46px;padding:0;border-radius:50%}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.opts{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.modal{position:fixed;inset:0;background:#000c;display:none;place-items:center;padding:20px;z-index:5}
+.modal.on{display:grid}
+.modal div{background:var(--bg);border-radius:20px;padding:16px;display:grid;gap:12px;max-width:360px;justify-items:center;text-align:center}
+.modal img{max-height:60vh;max-width:100%;border-radius:12px;background:repeating-conic-gradient(#ccc 0 25%,#eee 0 50%) 0 0/20px 20px}
+.kofi{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:#ff5e5b;color:#fff;font:700 15px Barlow,sans-serif;text-decoration:none}
+.kofi:hover{filter:brightness(1.05)}
+.kofi svg{width:20px;height:20px}
+.foot{color:var(--mute);font-size:13px;text-align:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><svg viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h4v-4h4v-3h4V8h4V5h4"/></svg>Commit Stats</h1>
+    <p>Convierte un día de commits en un overlay de corredor para tus historias. Pega tu repo, elige los stats, suma los graciosos y descarga el PNG transparente.</p>
+  </header>
+
+  <div class="prevcol">
+    <div class="phone" id="phone"><div class="bg"></div><img id="pimg" alt="" hidden><canvas id="cv" width="1080" height="1920" role="img" aria-label="Vista previa del overlay"></canvas></div>
+    <div class="tpls" id="tpls" role="group" aria-label="Plantillas"></div>
+    <div class="dlrow dlbar">
+      <button class="pri" id="dl" type="button">Descargar PNG</button>
+      <button id="dlp" type="button" hidden>Con tu foto</button>
+    </div>
+    <p class="foot">1080 × 1920, fondo transparente, listo para historias.</p>
+    <p class="foot" style="margin:0">¿Te sirvió? </p>
+    <a class="kofi" href="https://ko-fi.com/aaiello" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4ZM6 2v2M10 2v2M14 2v2"/></svg>Invítame un café</a>
+  </div>
+
+  <div class="ctrl">
+    <section aria-labelledby="h-repo">
+      <h2 id="h-repo">Tu repo y tu día</h2>
+      <p class="hint">Repos públicos de GitHub. Para privados, agrega un token o pega tu git log.</p>
+      <div class="row">
+        <label class="f grow">Link del repo<input id="repo" type="url" inputmode="url" autocomplete="off" placeholder="github.com/usuario/repo"></label>
+        <label class="f" style="flex:0 1 180px">Día<input id="day" type="date"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="pri" id="load" type="button">Cargar día</button>
+        <button id="best" type="button">Mi mejor día (30 días)</button>
+        <button class="ghost" id="demo" type="button">Usar ejemplo</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+      <details><summary>Token de GitHub (opcional)</summary>
+        <p class="hint" style="margin-top:8px">Sube el límite de la API y abre repos privados. Solo se usa en esta pestaña, no se guarda.</p>
+        <input id="tok" type="password" autocomplete="off" placeholder="ghp_…" aria-label="Token de GitHub">
+      </details>
+      <details id="pastebox"><summary>Pegar git log en vez de usar la API</summary>
+        <p class="hint" style="margin-top:8px">Corre esto dentro de tu repo y pega la salida. Funciona con cualquier repo, también privados o fuera de GitHub.</p>
+        <code id="cmd"></code>
+        <div class="row" style="margin-bottom:8px"><button id="copycmd" type="button">Copiar comando</button></div>
+        <textarea id="paste" aria-label="Salida de git log" placeholder="@@2026-07-13T14:06:12-06:00|Ana|feat: …"></textarea>
+        <div class="row" style="margin-top:8px"><button class="pri" id="parse" type="button">Usar este log</button></div>
+      </details>
+    </section>
+
+    <section aria-labelledby="h-stats">
+      <h2 id="h-stats">Stats</h2>
+      <p class="hint" id="cap">Toca para elegir. El número indica el orden en el overlay.</p>
+      <h3>De tu repo</h3>
+      <div class="stats" id="repoStats"></div>
+      <h3>Los graciosos (edita el valor)</h3>
+      <div class="stats" id="funStats"></div>
+      <h3>Crea el tuyo</h3>
+      <div class="row">
+        <label class="f grow">Nombre<input id="nl" type="text" maxlength="24" placeholder="Veces que hice git push -f"></label>
+        <label class="f" style="flex:0 1 110px">Valor<input id="nv" type="text" maxlength="10" placeholder="3"></label>
+      </div>
+      <div class="icons" id="nicons" role="group" aria-label="Ícono" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px"><button id="add" type="button">Agregar stat</button></div>
+    </section>
+
+    <section aria-labelledby="h-style">
+      <h2 id="h-style">Estilo</h2>
+      <div class="opts">
+        <label class="f">Texto arriba (opcional)<input id="hook" type="text" maxlength="70" placeholder="Ej. día de deploy"></label>
+        <div class="f"><span>Color de la línea</span><div class="seg" id="accs"></div></div>
+        <div class="f"><span>Posición</span><div class="seg" id="poss"></div></div>
+        <div class="f"><span>Vista previa sobre</span><div class="seg" id="bgs"></div><input id="file" type="file" accept="image/*" class="sr"></div>
+        <div class="f"><span>Sombra</span><div class="seg" id="shs"></div></div>
+      </div>
+    </section>
+    <p class="foot">Hecho por un dev con demasiado café. <a href="https://ko-fi.com/aaiello" target="_blank" rel="noopener" style="color:var(--acc-ink)">Apoya el proyecto en Ko-fi</a>.</p>
+  </div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Tu overlay"><div><img id="mimg" alt="Overlay generado"><p style="margin:0">Mantén presionada la imagen para guardarla.</p><button id="mclose" type="button">Cerrar</button></div></div>
+
+<script>
+{
+const $ = s => document.getElementById(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON = {
+  code:"M8 6 2 12l6 6M16 6l6 6-6 6M14 4l-4 16", timer:"M10 2h4M12 2v3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 14l3-3",
+  clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2", commit:"M12 3v6M12 15v6M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  file:"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6", pr:"M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 9a9 9 0 0 1-9 9",
+  bug:"M8 6a4 4 0 0 1 8 0M7 10h10v5a5 5 0 0 1-10 0ZM12 10v10M7 13H3M21 13h-4M7 17l-3 2M17 17l3 2M7 9 4 7M17 9l3-2",
+  coffee:"M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4ZM6 2v2M10 2v2M14 2v2",
+  users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  moon:"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z", flag:"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7",
+  zap:"M13 2 3 14h9l-1 8 10-12h-9l1-8z", flame:"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3 0 1.4.9 2.6 2.5 2.5z",
+  cal:"M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM10 14l4 4M14 14l-4 4",
+  term:"M4 17l6-6-6-6M12 19h8", star:"M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+  heart:"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+};
+const svgI = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+const ACC = [["Naranja","#ff5a1f"],["Amarillo","#ffc21a"],["Rosa","#ff4f8b"],["Celeste","#3db8ff"],["Blanco","#ffffff"]];
+const TPL = [["Clásico",3],["Resumen",6],["Splits",2],["Dorsal",4],["Mínimo",3]];
+const SAMPLE = {repo:"ejemplo/mi-app",date:"2026-07-13",files:101,prs:2,rows:[["14:06","feat: migración + 12 tablas nuevas",1666,0],["14:07","feat: modelos y tipos de quiz",463,6],["14:11","feat: schemas de validación",450,6],["14:22","feat: endpoints del feed",1083,7],["16:29","feat: endpoints de administración",1062,7],["18:04","feat: parser de URLs de video",205,7],["18:18","refactor: renombrar modelo",193,135],["18:36","refactor: renombrar rutas",229,60],["19:29","chore: datos semilla",383,6],["20:00","test: tests del backend",946,6],["20:39","fix: variable global sin usar",0,1],["20:39","Merge pull request #21",0,0],["20:50","refactor: sidebar con 5 tabs",92,36],["20:54","feat: tipos y cliente de API",323,5],["20:58","feat: página del feed",277,5],["21:04","feat: renderer de bloques",985,9],["21:07","feat: tarjeta de completado",131,5],["21:17","feat: player de historias móvil",343,8],["21:20","feat: player de escritorio",311,7],["21:40","feat: flujo completo",154,6],["21:43","refactor: renombrar UI",49,18],["22:00","test: tests + capturas + a11y",472,14],["22:02","docs: README del backend",225,1],["22:04","docs: notas del PR",1,1],["22:09","Merge pull request #22",0,0]]};
+
+let data = null, repoStats = [], sel = ["lines","pace","elapsed","coffee","bugsIn"], tpl = 0;
+const fun = [
+  {id:"coffee",label:"Cafés",icon:"coffee",value:"3",unit:""},
+  {id:"bugsIn",label:"Bugs insertados",icon:"bug",value:"7",unit:""},
+  {id:"meet",label:"Reuniones esquivadas",icon:"cal",value:"2",unit:""},
+  {id:"works",label:"Funciona en mi máquina",icon:"star",value:"4",unit:""},
+  {id:"logs",label:"console.log olvidados",icon:"term",value:"12",unit:""}];
+const st = {acc:"#ff5a1f",pos:"Centro",bg:"Foto ejemplo",shadow:"Sí",hook:"",img:null,newIcon:"heart"};
+
+const fmtN = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const dur = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`; };
+const hm = d => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+function compute(d) {
+  const cs = d.commits.slice().sort((a, b) => a.t - b.t), n = cs.length;
+  const t0 = cs[0].t, t1 = cs[n - 1].t, el = t1 - t0;
+  let mov = 0, gap = 0;
+  for (let i = 1; i < n; i++) { const g = cs[i].t - cs[i - 1].t; if (g < 45 * 60000) mov += g; gap = Math.max(gap, g); }
+  if (!mov) mov = Math.max(el, 60000);
+  const hasL = d.add != null, add = d.add || 0, del = d.del || 0;
+  const hours = {}; cs.forEach(c => { const h = c.t.getHours(); hours[h] = (hours[h] || 0) + 1; });
+  const hk = Object.keys(hours).map(Number), bestH = hk.sort((a, b) => hours[b] - hours[a])[0];
+  const one = s => (s || "").split("\n")[0];
+  const fixes = cs.filter(c => /\b(fix|fixes|fixed|bug|hotfix|patch)\b/i.test(one(c.msg))).length;
+  const feats = cs.filter(c => /^feat/i.test(one(c.msg))).length;
+  const night = cs.filter(c => c.t.getHours() >= 22 || c.t.getHours() < 5).length;
+  const authors = new Set(cs.map(c => c.author).filter(Boolean)).size;
+  const ps = Math.round(mov / n / 1000);
+  const out = [];
+  const push = (id, label, icon, value, unit, sub, show = true) => show && out.push({id, label, icon, value, unit, sub});
+  push("lines", "Líneas", "code", fmtN(add + del), "", `+${fmtN(add)} −${fmtN(del)}`, hasL);
+  push("pace", "Ritmo", "timer", `${Math.floor(ps / 60)}:${String(ps % 60).padStart(2, "0")}`, "/commit", "tiempo en movimiento ÷ commits");
+  push("elapsed", "Tiempo", "clock", dur(el || 60000), "", `de ${hm(t0)} a ${hm(t1)}`);
+  push("moving", "En movimiento", "timer", dur(mov), "", "pausas de más de 45 min no cuentan");
+  push("commits", "Commits", "commit", String(n), "", "");
+  push("files", "Archivos", "file", fmtN(d.files || 0), "", "", d.files != null);
+  push("prs", "PRs mergeados", "pr", String(d.prs || 0), "", "", d.prs != null);
+  push("fixes", "Bugs aplastados", "bug", String(fixes), "", "commits con fix o bug");
+  push("feats", "Features", "zap", String(feats), "", "commits feat");
+  push("gap", "Hidratación", "coffee", dur(gap), "", "la pausa más larga", gap > 20 * 60000);
+  push("best", "Mejor split", "flame", String(hours[bestH]), "commits/h", `a las ${bestH}h`, n > 2);
+  push("start", "Salida", "flag", hm(t0), "", "primer commit");
+  push("night", "Commits nocturnos", "moon", String(night), "", "después de las 22h", night > 0);
+  push("crew", "Corrieron juntos", "users", String(authors), "devs", "autores distintos", authors > 1);
+  // route: cumulative lines (or commits) over time, as a stepped trace
+  let acc = 0; const tot = hasL && (add + del) ? add + del : n;
+  const route = [[0, 0]];
+  cs.forEach((c, i) => { const x = el ? (c.t - t0) / el : i / Math.max(1, n - 1); route.push([x, acc / tot]); acc += hasL && (add + del) ? (c.add || 0) + (c.del || 0) : 1; route.push([x, acc / tot]); });
+  const h0 = Math.min(...hk), h1 = Math.max(...hk), bars = [];
+  for (let h = h0; h <= h1; h++) bars.push([h, hours[h] || 0]);
+  const mid = t0.getTime() + el / 2, a = cs.filter(c => c.t < mid).length, b = n - a;
+  const verdict = n < 3 || h0 === h1 ? "Sprint" : b > a * 1.15 ? "Split negativo" : a > b * 1.15 ? "Split positivo" : "Ritmo parejo";
+  return {stats: out, route, bars, verdict, n};
+}
+
+function sampleData() {
+  const [y, mo, da] = SAMPLE.date.split("-").map(Number);
+  const commits = SAMPLE.rows.map(([t, msg, a, d]) => { const [h, m] = t.split(":").map(Number); return {t: new Date(y, mo - 1, da, h, m), msg, add: a, del: d, author: "dev"}; });
+  return {repo: SAMPLE.repo, date: SAMPLE.date, commits, add: commits.reduce((s, c) => s + c.add, 0), del: commits.reduce((s, c) => s + c.del, 0), files: SAMPLE.files, prs: SAMPLE.prs};
+}
+
+/* ---------- canvas drawing ---------- */
+const W = 1080, H = 1920;
+const F = (w, s, c) => `${w} ${s}px ${c ? '"Barlow Condensed"' : "Barlow"}, "Arial Narrow", sans-serif`;
+const light = hex => { const v = parseInt(hex.slice(1), 16); return ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 1000 > 170; };
+function icon(x, k, px, py, size, color) { x.save(); x.translate(px, py); x.scale(size / 24, size / 24); x.lineWidth = 2.2; x.strokeStyle = color; x.lineCap = x.lineJoin = "round"; x.stroke(new Path2D(ICON[k])); x.restore(); }
+function shadow(x, on) { x.shadowColor = on ? "rgba(0,0,0,.5)" : "transparent"; x.shadowBlur = on ? 22 : 0; x.shadowOffsetY = on ? 3 : 0; }
+function route(x, R, px, py, w, h, color, lw) {
+  x.beginPath(); R.forEach(([a, b], i) => { const X = px + a * w, Y = py + h - b * h; i ? x.lineTo(X, Y) : x.moveTo(X, Y); });
+  x.strokeStyle = color; x.lineWidth = lw; x.lineJoin = x.lineCap = "round"; x.stroke();
+}
+function label(x, s, cx, y, size, align) {
+  x.font = F(600, size); const w = x.measureText(s.label).width + size + 10;
+  const sx = align === "left" ? cx : cx - w / 2;
+  icon(x, s.icon, sx, y + size * .1, size * .95, "#fff");
+  x.fillStyle = "rgba(255,255,255,.92)"; x.textAlign = "left"; x.textBaseline = "top"; x.fillText(s.label, sx + size + 10, y);
+}
+function value(x, s, cx, y, size0, align, maxW) {
+  x.textBaseline = "alphabetic"; x.textAlign = "left"; x.fillStyle = "#fff";
+  let size = size0, vw, uw;
+  for (let k = 0; k < 6; k++) { x.font = F(800, size, 1); vw = x.measureText(s.value).width; x.font = F(700, size * .4, 1); uw = s.unit ? x.measureText(" " + s.unit).width : 0; if (!maxW || vw + uw <= maxW) break; size *= maxW / (vw + uw) * .98; }
+  y += (size0 - size) * .86;
+  const sx = align === "left" ? cx : cx - (vw + uw) / 2;
+  x.font = F(800, size, 1); x.fillText(s.value, sx, y + size * .86);
+  if (s.unit) { x.font = F(700, size * .4, 1); x.fillText(" " + s.unit, sx + vw, y + size * .86); }
+}
+function wrap(x, text, max) { const out = []; let line = ""; for (const w of text.split(/\s+/)) { const t = line ? line + " " + w : w; if (x.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+function mark(x, cx, y, acc) { x.font = F(700, 28); const w = x.measureText("commit stats").width + 44; route(x, [[0, 0], [.3, 0], [.3, .5], [.7, .5], [.7, 1], [1, 1]], cx - w / 2, y, 32, 22, acc, 5); x.fillStyle = "rgba(255,255,255,.85)"; x.textAlign = "left"; x.textBaseline = "top"; x.fillText("commit stats", cx - w / 2 + 44, y - 4); }
+function place(h, hookOn) { const top = hookOn ? 640 : 300, bot = 1560; return st.pos === "Arriba" ? top : st.pos === "Abajo" ? bot - h : Math.max(top, (top + bot) / 2 - h / 2); }
+
+function draw(x, t, C, S) {
+  x.clearRect(0, 0, W, H); shadow(x, st.shadow === "Sí");
+  const acc = st.acc, hook = st.hook.trim();
+  if (hook) { x.font = F(600, 50); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "top"; wrap(x, hook, 880).slice(0, 3).forEach((l, i) => x.fillText(l, W / 2, 400 + i * 62)); }
+  const on = !!hook, cx = W / 2;
+  if (t === 0) { // Clásico
+    const s = S.slice(0, 3), h = s.length * 236 + 290; let y = place(h, on);
+    s.forEach(v => { label(x, v, cx, y, 38, "center"); value(x, v, cx, y + 50, 168, "center", 940); y += 236; });
+    route(x, C.route, cx - 260, y + 10, 520, 150, acc, 11); mark(x, cx, y + 210, acc);
+  } else if (t === 1) { // Resumen
+    const s = S.slice(0, 6), cols = Math.min(3, s.length) || 1, rows = Math.ceil(s.length / cols), h = 230 + rows * 180 + 70; let y = place(h, on);
+    route(x, C.route, cx - 340, y, 680, 180, acc, 11); y += 240;
+    s.forEach((v, i) => { const r = Math.floor(i / cols), inRow = Math.min(cols, s.length - r * cols), cw = 960 / cols, x0 = 60 + (960 - inRow * cw) / 2, c = i % cols; const px = x0 + cw * c + cw / 2, py = y + r * 180; label(x, v, px, py, 32, "center"); value(x, v, px, py + 44, 104, "center", 960 / cols - 30); });
+    mark(x, cx, y + rows * 180 + 20, acc);
+  } else if (t === 2) { // Splits
+    const s = S.slice(0, 2), h = 40 + 140 + 380 + 60 + (s.length ? 190 : 0) + 60; let y = place(h, on);
+    x.font = F(600, 36); x.fillStyle = "rgba(255,255,255,.92)"; x.textAlign = "center"; x.textBaseline = "top"; x.fillText("Splits · commits por hora", cx, y);
+    x.font = F(800, 130, 1); x.fillStyle = "#fff"; x.fillText(C.verdict, cx, y + 44); y += 200;
+    const B = C.bars, k = B.length, gap = k > 12 ? 8 : 16, bw = (960 - gap * (k - 1)) / k, mx = Math.max(...B.map(b => b[1])), bh = 300;
+    B.forEach(([hr, c], i) => { const px = 60 + i * (bw + gap), hh = c ? Math.max(14, c / mx * bh) : 6, top = y + 40 + bh - hh, best = c === mx;
+      x.fillStyle = best ? acc : "rgba(255,255,255,.62)"; x.beginPath(); x.roundRect(px, top, bw, hh, Math.min(12, bw / 3)); x.fill();
+      x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "alphabetic";
+      if (c && bw > 34) { x.font = F(700, 40, 1); x.fillText(String(c), px + bw / 2, top - 10); }
+      if (k <= 10 || i % 2 === 0) { x.font = F(600, 30); x.textBaseline = "top"; x.fillText(hr + "h", px + bw / 2, y + 40 + bh + 14); } });
+    y += 440;
+    s.forEach((v, i) => { const px = s.length === 1 ? cx : 60 + 240 + i * 480; label(x, v, px, y, 32, "center"); value(x, v, px, y + 44, 110, "center", s.length === 1 ? 900 : 440); });
+    mark(x, cx, y + (s.length ? 200 : 10), acc);
+  } else if (t === 3) { // Dorsal
+    const s = S.slice(0, 4), ph = s.length ? 40 + s.length * 100 : 0, h = 600 + 50 + ph + 70; let y = place(h, on);
+    const band = acc === "#ffffff" ? "#141414" : acc, bandInk = light(band) ? "#141414" : "#fff";
+    x.save(); x.translate(cx, y + 290); x.rotate(-.04);
+    x.fillStyle = "#fff"; x.beginPath(); x.roundRect(-430, -280, 860, 560, 26); x.fill(); shadow(x, false);
+    x.save(); x.beginPath(); x.roundRect(-430, -280, 860, 560, 26); x.clip();
+    x.fillStyle = band; x.fillRect(-430, -280, 860, 100);
+    for (let i = 0; i < 14; i++) { x.fillStyle = i % 2 ? band : "#141414"; x.fillRect(-430 + i * 62, 252, 62, 28); }
+    x.restore();
+    const repo = (data && data.repo.split("/")[1] || "repo").toUpperCase();
+    x.fillStyle = bandInk; x.textBaseline = "middle"; x.textAlign = "left"; x.font = F(800, 56, 1);
+    let rn = repo; while (x.measureText(rn).width > 520 && rn.length > 4) rn = rn.slice(0, -2) + "…"; x.fillText(rn, -394, -230);
+    x.textAlign = "right"; x.font = F(700, 30); x.fillText(data ? data.date.split("-").reverse().join("·") : "", 394, -230);
+    x.fillStyle = "#141414"; x.textAlign = "center"; x.textBaseline = "alphabetic"; x.font = F(800, 300, 1); x.fillText(String(C.n), 0, 140);
+    x.font = F(600, 32); x.fillStyle = "#5f5d58"; x.fillText("commits · " + (data ? data.repo.split("/")[0] : ""), 0, 210);
+    [[-392, -150], [392, -150], [-392, 214], [392, 214]].forEach(([a, b]) => { x.fillStyle = "#d9d6cf"; x.beginPath(); x.arc(a, b, 11, 0, 7); x.fill(); });
+    x.restore(); shadow(x, st.shadow === "Sí"); y += 650;
+    if (s.length) { shadow(x, false); x.fillStyle = "rgba(0,0,0,.42)"; x.beginPath(); x.roundRect(80, y, 920, ph, 28); x.fill(); shadow(x, st.shadow === "Sí");
+      s.forEach((v, i) => { const py = y + 30 + i * 100; label(x, v, 120, py + 18, 36, "left"); x.font = F(800, 72, 1); const tw = x.measureText(v.value).width; x.font = F(700, 30, 1); const uw = v.unit ? x.measureText(" " + v.unit).width : 0; value(x, v, 960 - tw - uw, py, 72, "left"); }); }
+    mark(x, cx, y + ph + 30, acc);
+  } else { // Mínimo
+    const s = S.slice(0, 3), txt = s.map(v => v.unit ? `${v.value} ${v.unit}` : /^\d/.test(v.value) && !/[hm]$/.test(v.value) ? `${v.value} ${v.label.toLowerCase()}` : v.value);
+    x.font = F(600, 46); const lines = wrap(x, txt.join("  ·  "), 920), h = 110 + lines.length * 60; let y = place(h, on);
+    route(x, C.route, 80, y, 300, 80, acc, 8);
+    x.fillStyle = "#fff"; x.textAlign = "left"; x.textBaseline = "top"; x.font = F(600, 46); lines.forEach((l, i) => x.fillText(l, 80, y + 110 + i * 60));
+  }
+}
+
+/* ---------- UI ---------- */
+const cv = $("cv"), cx2 = cv.getContext("2d");
+let C = null;
+const allStats = () => [...repoStats, ...fun];
+const chosen = () => sel.map(id => allStats().find(s => s.id === id)).filter(Boolean);
+function render() {
+  if (!C) return;
+  draw(cx2, tpl, C, chosen());
+  $("tpls").querySelectorAll("canvas").forEach((c, i) => { const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.scale(c.width / W, c.height / H); draw(g, i, C, chosen()); });
+  const cap = TPL[tpl][1], n = sel.length;
+  $("cap").textContent = n > cap ? `${TPL[tpl][0]} muestra ${cap} stats: van los primeros ${cap} de tus ${n}.` : `Toca para elegir. El número indica el orden en el overlay (${TPL[tpl][0]} muestra hasta ${cap}).`;
+}
+function statBtn(s, editable) {
+  const i = sel.indexOf(s.id), on = i >= 0;
+  const val = editable ? `<input type="text" value="${esc(s.value)}" data-edit="${esc(s.id)}" aria-label="Valor de ${esc(s.label)}" maxlength="10">` : `<span class="val">${esc(s.value)}${s.unit ? " " + esc(s.unit) : ""}</span>`;
+  return `<div class="st" role="button" tabindex="0" aria-pressed="${on}" data-id="${esc(s.id)}"><span class="n">${on ? i + 1 : ""}</span>${svgI(s.icon)}<span class="lab">${esc(s.label)}${s.sub ? `<small>${esc(s.sub)}</small>` : ""}</span>${val}</div>`;
+}
+function renderLists() {
+  $("repoStats").innerHTML = repoStats.map(s => statBtn(s, false)).join("");
+  $("funStats").innerHTML = fun.map(s => statBtn(s, true)).join("");
+}
+function toggle(id) { const i = sel.indexOf(id); i >= 0 ? sel.splice(i, 1) : sel.push(id); renderLists(); render(); }
+["repoStats", "funStats"].forEach(k => {
+  $(k).addEventListener("click", e => { if (e.target.closest("input")) return; const b = e.target.closest(".st"); if (b) toggle(b.dataset.id); });
+  $(k).addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("st")) { e.preventDefault(); toggle(e.target.dataset.id); } });
+});
+$("funStats").addEventListener("input", e => { const id = e.target.dataset.edit; if (!id) return; const s = fun.find(f => f.id === id); s.value = e.target.value; render(); });
+
+function useData(d, msg) {
+  data = d; const r = compute(d); C = r; repoStats = r.stats;
+  const ids = new Set(allStats().map(s => s.id)); sel = sel.filter(id => ids.has(id));
+  if (!sel.length) sel = ["lines", "pace", "elapsed"].filter(id => ids.has(id));
+  renderLists(); render(); setStatus(msg || "");
+}
+function setStatus(m, err) { const s = $("status"); s.textContent = m; s.className = "status" + (err ? " err" : ""); }
+
+/* ---------- GitHub ---------- */
+function parseRepo(v) { const m = String(v).trim().replace(/\.git$/, "").match(/(?:github\.com[/:])?([\w.-]+)\/([\w.-]+)\/?$/); return m ? m[1] + "/" + m[2] : null; }
+async function gh(path) {
+  const h = {Accept: "application/vnd.github+json"}; const t = $("tok").value.trim(); if (t) h.Authorization = "Bearer " + t;
+  let r; try { r = await fetch("https://api.github.com" + path, {headers: h}); } catch (e) { throw new Error("net"); }
+  if (r.status === 404) throw new Error("404"); if (r.status === 403 || r.status === 429) throw new Error("limit");
+  if (!r.ok) throw new Error("http " + r.status); return r.json();
+}
+const ghMsg = e => e.message === "net" ? "Esta vista no puede conectarse a GitHub. Abre la app desde tu propio hosting, o usa «Pegar git log»." : e.message === "404" ? "No encontré ese repo. Si es privado, agrega un token." : e.message === "limit" ? "GitHub limitó las consultas por ahora. Agrega un token o espera unos minutos." : "GitHub respondió con un error (" + e.message + ").";
+function dayRange(day) { const [y, m, d] = day.split("-").map(Number); return [new Date(y, m - 1, d), new Date(y, m - 1, d + 1)]; }
+async function loadDay(repo, day) {
+  const [a, b] = dayRange(day);
+  setStatus("Cargando commits…");
+  let list = [];
+  for (let p = 1; p <= 3; p++) { const page = await gh(`/repos/${repo}/commits?since=${a.toISOString()}&until=${b.toISOString()}&per_page=100&page=${p}`); list = list.concat(page); if (page.length < 100) break; }
+  if (!list.length) { setStatus("Ese día no hay commits en la rama principal. Prueba otro día o «Mi mejor día».", true); return; }
+  const commits = list.map(c => ({t: new Date(c.commit.author.date), msg: c.commit.message, author: (c.author && c.author.login) || c.commit.author.name, sha: c.sha, parent: c.parents[0] && c.parents[0].sha})).sort((x, y) => x.t - y.t);
+  const d = {repo, date: day, commits, add: null, del: null, files: null, prs: null};
+  setStatus("Midiendo líneas y PRs…");
+  try { const first = commits[0], last = commits[commits.length - 1];
+    const cmp = first.parent ? await gh(`/repos/${repo}/compare/${first.parent}...${last.sha}`) : null;
+    if (cmp && cmp.files) { d.add = cmp.files.reduce((s, f) => s + f.additions, 0); d.del = cmp.files.reduce((s, f) => s + f.deletions, 0); d.files = cmp.files.length; } } catch (e) {}
+  try { const q = await gh(`/search/issues?q=${encodeURIComponent(`repo:${repo} is:pr is:merged merged:${a.toISOString().slice(0, 19)}Z..${new Date(b - 1000).toISOString().slice(0, 19)}Z`)}&per_page=1`); d.prs = q.total_count; } catch (e) {}
+  useData(d, `${commits.length} commits cargados de ${repo}.`);
+}
+$("load").addEventListener("click", async () => {
+  const repo = parseRepo($("repo").value), day = $("day").value;
+  if (!repo) return setStatus("Pega un link como github.com/usuario/repo.", true);
+  if (!day) return setStatus("Elige un día.", true);
+  try { localStorage.setItem("cs-repo", $("repo").value); } catch (e) {}
+  try { await loadDay(repo, day); } catch (e) { setStatus(ghMsg(e), true); }
+});
+$("best").addEventListener("click", async () => {
+  const repo = parseRepo($("repo").value); if (!repo) return setStatus("Pega primero el link del repo.", true);
+  try { setStatus("Buscando tu mejor día…"); const since = new Date(Date.now() - 30 * 864e5).toISOString(); let list = [];
+    for (let p = 1; p <= 3; p++) { const page = await gh(`/repos/${repo}/commits?since=${since}&per_page=100&page=${p}`); list = list.concat(page); if (page.length < 100) break; }
+    if (!list.length) return setStatus("No hay commits en los últimos 30 días.", true);
+    const by = {}; list.forEach(c => { const t = new Date(c.commit.author.date); const k = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; by[k] = (by[k] || 0) + 1; });
+    const day = Object.keys(by).sort((a, b) => by[b] - by[a])[0]; $("day").value = day; cmd(); await loadDay(repo, day);
+  } catch (e) { setStatus(ghMsg(e), true); }
+});
+$("demo").addEventListener("click", () => { $("day").value = SAMPLE.date; cmd(); useData(sampleData(), "Datos de ejemplo. Pega tu repo para ver los tuyos."); });
+
+/* ---------- paste git log ---------- */
+function cmd() { const d = $("day").value || "2026-07-13"; $("cmd").textContent = `git log --since="${d} 00:00" --until="${d} 23:59" --numstat --format="@@%aI|%an|%s"`; }
+$("day").addEventListener("change", cmd);
+$("copycmd").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("cmd").textContent); $("copycmd").textContent = "Copiado"; } catch (e) { $("copycmd").textContent = "Selecciona y copia"; } setTimeout(() => $("copycmd").textContent = "Copiar comando", 1600); });
+$("parse").addEventListener("click", () => {
+  const commits = [], files = new Set(); let add = 0, del = 0;
+  $("paste").value.split("\n").forEach(l => {
+    if (l.startsWith("@@")) { const [t, a, ...m] = l.slice(2).split("|"); const d = new Date(t); if (!isNaN(d)) commits.push({t: d, author: a, msg: m.join("|"), add: 0, del: 0}); }
+    else { const p = l.split("\t"); if (p.length >= 3 && commits.length && p[0] !== "-") { const a = +p[0], d = +p[1]; if (!isNaN(a)) { commits[commits.length - 1].add += a; commits[commits.length - 1].del += d; add += a; del += d; files.add(p.slice(2).join("\t")); } } }
+  });
+  if (!commits.length) return setStatus("No encontré commits. Revisa que usaste el comando de arriba.", true);
+  const repo = parseRepo($("repo").value) || "local/mi-repo";
+  useData({repo, date: $("day").value || commits[0].t.toISOString().slice(0, 10), commits, add, del, files: files.size, prs: null}, `${commits.length} commits leídos del log.`);
+});
+
+/* ---------- custom stat + style ---------- */
+const ICON_PICK = ["heart", "coffee", "bug", "zap", "flame", "star", "term", "moon", "cal", "users"];
+function icons() { $("nicons").innerHTML = ICON_PICK.map(k => `<button type="button" aria-label="${k}" aria-pressed="${k === st.newIcon}" data-k="${k}">${svgI(k)}</button>`).join(""); }
+$("nicons").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { st.newIcon = b.dataset.k; icons(); } });
+$("add").addEventListener("click", () => { const l = $("nl").value.trim(), v = $("nv").value.trim(); if (!l || !v) return; const id = "c" + Date.now(); fun.push({id, label: l, value: v, unit: "", icon: st.newIcon}); sel.push(id); $("nl").value = $("nv").value = ""; renderLists(); render(); });
+function seg(id, opts, key, fn) {
+  const el = $(id), paint = () => { el.innerHTML = opts.map(o => Array.isArray(o) ? `<button type="button" class="sw" aria-label="${o[0]}" aria-pressed="${st[key] === o[1]}" data-v="${o[1]}" style="background:${o[1]}"></button>` : `<button type="button" aria-pressed="${st[key] === o}" data-v="${o}">${o}</button>`).join(""); };
+  el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; st[key] = b.dataset.v; paint(); (fn || render)(); }); paint();
+}
+seg("accs", ACC, "acc"); seg("poss", ["Arriba", "Centro", "Abajo"], "pos"); seg("shs", ["Sí", "No"], "shadow");
+seg("bgs", ["Foto ejemplo", "Transparente", "Tu foto"], "bg", () => { if (st.bg === "Tu foto" && !st.img) $("file").click(); bg(); });
+function bg() { $("phone").classList.toggle("grid", st.bg === "Transparente"); $("pimg").hidden = !(st.bg === "Tu foto" && st.img); $("dlp").hidden = !st.img; }
+$("file").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { st.img = img; st.bg = "Tu foto"; $("pimg").src = img.src; seg("bgs", ["Foto ejemplo", "Transparente", "Tu foto"], "bg", () => { if (st.bg === "Tu foto" && !st.img) $("file").click(); bg(); }); bg(); }; img.src = URL.createObjectURL(f); });
+$("hook").value = st.hook; $("hook").addEventListener("input", e => { st.hook = e.target.value; render(); });
+$("tpls").innerHTML = TPL.map((t, i) => `<button type="button" class="tpl" aria-pressed="${i === tpl}" data-i="${i}"><canvas width="108" height="192" aria-hidden="true"></canvas>${t[0]}</button>`).join("");
+$("tpls").addEventListener("click", e => { const b = e.target.closest(".tpl"); if (!b) return; tpl = +b.dataset.i; $("tpls").querySelectorAll(".tpl").forEach((x, i) => x.setAttribute("aria-pressed", i === tpl)); render(); });
+
+/* ---------- export ---------- */
+let dl = null; if (window.claude && window.claude.use) window.claude.use("downloads").then(d => { dl = d; }).catch(() => {});
+function png(withPhoto) {
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  if (withPhoto && st.img) { const im = st.img, s = Math.max(W / im.width, H / im.height); g.drawImage(im, (W - im.width * s) / 2, (H - im.height * s) / 2, im.width * s, im.height * s); g.drawImage(cv, 0, 0); }
+  else draw(g, tpl, C, chosen());
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+async function save(withPhoto) {
+  const blob = await png(withPhoto), name = `commit-stats-${(data && data.date) || "hoy"}-${TPL[tpl][0].toLowerCase()}.png`;
+  if (dl) { try { await dl.save({filename: name, data: blob}); setStatus("Overlay guardado."); return; } catch (e) { if (e && e.code === "declined") return; } }
+  if (!window.claude) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return; }
+  $("mimg").src = URL.createObjectURL(blob); $("modal").classList.add("on"); $("mclose").focus();
+}
+$("dl").addEventListener("click", () => save(false)); $("dlp").addEventListener("click", () => save(true));
+$("mclose").addEventListener("click", () => $("modal").classList.remove("on"));
+
+/* ---------- start ---------- */
+icons();
+try { const r = localStorage.getItem("cs-repo"); if (r) $("repo").value = r; } catch (e) {}
+$("day").value = SAMPLE.date; cmd();
+useData(sampleData(), "Estás viendo datos de ejemplo. Pega tu repo para ver los tuyos.");
+const fonts = [F(800, 100, 1), F(700, 40, 1), F(600, 40), F(700, 28)];
+Promise.all(fonts.map(f => document.fonts.load(f))).then(render, render);
+document.fonts.ready.then(render);
+}
+</script>
+</body>
+</html>
