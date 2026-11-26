@@ -82,6 +82,12 @@ h3{font:600 14px Barlow,sans-serif;color:var(--mute);margin:18px 0 8px}
 .kofi{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:#ff5e5b;color:#fff;font:700 15px Barlow,sans-serif;text-decoration:none}
 .kofi:hover{filter:brightness(1.05)}
 .kofi svg{width:20px;height:20px}
+.kmodal{position:fixed;inset:0;background:#000b;display:none;place-items:center;padding:16px;z-index:6}
+.kmodal.on{display:grid}
+.kbox{background:#fff;border-radius:20px;width:min(420px,100%);max-height:92vh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.khead{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 10px 18px;color:#141414;font:700 17px Barlow,sans-serif}
+.khead button{min-height:40px;width:40px;padding:0;border:0;background:#f1f0ec;color:#141414;font-size:22px;border-radius:50%}
+.kbox iframe{border:0;width:100%;height:min(712px,80vh);background:#f9f9f9}
 .foot{color:var(--mute);font-size:13px;text-align:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
@@ -102,7 +108,7 @@ h3{font:600 14px Barlow,sans-serif;color:var(--mute);margin:18px 0 8px}
     </div>
     <p class="foot">1080 × 1920, fondo transparente, listo para historias.</p>
     <p class="foot" style="margin:0">¿Te sirvió? </p>
-    <a class="kofi" href="https://ko-fi.com/aaiello" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4ZM6 2v2M10 2v2M14 2v2"/></svg>Invítame un café</a>
+    <a class="kofi" data-kofi href="https://ko-fi.com/aaiello" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4ZM6 2v2M10 2v2M14 2v2"/></svg>Invítame un café</a>
   </div>
 
   <div class="ctrl">
@@ -158,9 +164,10 @@ h3{font:600 14px Barlow,sans-serif;color:var(--mute);margin:18px 0 8px}
         <div class="f"><span>Sombra</span><div class="seg" id="shs"></div></div>
       </div>
     </section>
-    <p class="foot">Hecho por un dev con demasiado café. <a href="https://ko-fi.com/aaiello" target="_blank" rel="noopener" style="color:var(--acc-ink)">Apoya el proyecto en Ko-fi</a>.</p>
+    <p class="foot">Hecho por un dev con demasiado café. <a data-kofi href="https://ko-fi.com/aaiello" target="_blank" rel="noopener" style="color:var(--acc-ink)">Apoya el proyecto en Ko-fi</a>.</p>
   </div>
 </div>
+<div class="kmodal" id="kmodal" role="dialog" aria-modal="true" aria-label="Invítame un café"><div class="kbox"><div class="khead">Invítame un café<button type="button" id="kclose" aria-label="Cerrar">×</button></div><div id="kslot"></div></div></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Tu overlay"><div><img id="mimg" alt="Overlay generado"><p style="margin:0">Mantén presionada la imagen para guardarla.</p><button id="mclose" type="button">Cerrar</button></div></div>
 
 <script>
@@ -457,6 +464,18 @@ async function save(withPhoto) {
 }
 $("dl").addEventListener("click", () => save(false)); $("dlp").addEventListener("click", () => save(true));
 $("mclose").addEventListener("click", () => $("modal").classList.remove("on"));
+
+/* ---------- Ko-fi in a popup (falls back to the plain link where frames of other sites are blocked) ---------- */
+function kofiClose() { $("kmodal").classList.remove("on"); }
+document.querySelectorAll("[data-kofi]").forEach(a => a.addEventListener("click", e => {
+  if (window.claude) return;
+  e.preventDefault();
+  if (!$("kslot").firstChild) { const f = document.createElement("iframe"); f.src = "https://ko-fi.com/aaiello/?hidefeed=true&widget=true&embed=true&preview=true"; f.title = "Ko-fi de aaiello"; $("kslot").appendChild(f); }
+  $("kmodal").classList.add("on"); $("kclose").focus();
+}));
+$("kclose").addEventListener("click", kofiClose);
+$("kmodal").addEventListener("click", e => { if (e.target.id === "kmodal") kofiClose(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { kofiClose(); $("modal").classList.remove("on"); } });
 
 /* ---------- start ---------- */
 icons();
